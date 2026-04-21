@@ -1,0 +1,9 @@
+# ── Excluded directories ──────────────────────────────────────────────────────
+resources/
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+*.dmg
+
+# ── Error logs (generated at runtime in source folders, not in repo) ──────────
+markitdown-errors.log

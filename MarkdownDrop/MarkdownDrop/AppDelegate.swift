@@ -17,6 +17,37 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if isFirstLaunch {
             showOnboarding()
         }
+
+        // Drain any jobs queued by extensions while the app was not running
+        drainPendingJobs()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        // Also drain when the app is woken by an extension mid-session
+        drainPendingJobs()
+    }
+
+    // MARK: - Job draining
+
+    private func drainPendingJobs() {
+        let jobs: [ConversionJob]
+        do {
+            jobs = try PendingJobStore.drainAll()
+        } catch {
+            print("[MarkdownDrop] Could not read pending jobs: \(error)")
+            return
+        }
+
+        guard !jobs.isEmpty else { return }
+
+        let sourceURLs: [URL] = jobs.compactMap {
+            if case .file(let url) = $0.source { return url }
+            return nil
+        }
+
+        ConversionQueue.shared.enqueue(jobs) { result in
+            NotificationManager.notify(result: result, sourceURLs: sourceURLs)
+        }
     }
 
     // MARK: - Notifications
